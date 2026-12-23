@@ -1,0 +1,15 @@
+# Build artifacts
+build/
+*.o
+*.a
+*.so
+*.dylib
+*.dll
+__pycache__/
+
+# OS / Editor
+.DS_Store
+*.swp
+*~
+.vscode/
+.idea/
