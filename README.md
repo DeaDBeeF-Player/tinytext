@@ -1,3 +1,5 @@
+![tinytext mascot](docs/images/tinytext-mascot.jpg)
+
 # tinytext
 
 A minimal gettext replacement: a small C library which translates the user-visible strings of a program, from `.mo`
