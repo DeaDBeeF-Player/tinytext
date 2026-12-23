@@ -8,7 +8,8 @@ tinytext is a small C library which replaces the runtime part of gettext. What i
   so the sources must compile without generated files or a configuration step.
 - Keep it small. A feature which is not in the goals of the README needs the maintainer's decision first.
 - Catalogs are input from outside: a damaged file must never crash the program or make it read out of bounds.
-- Lookups can come from any thread, also while the language is switched.
+- There are no locks. The program sets the language on its main thread before other threads look up strings. A lookup only
+  reads (no hidden caches), so that lookups from several threads are fine, and catalogs are never freed.
 - Keep the code, the documentation and the commit messages project-agnostic: do not tie them to a program which uses
   tinytext.
 - Source files don't carry the full license text. They start with the copyright line and a reference to the LICENSE file:

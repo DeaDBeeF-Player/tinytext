@@ -3,18 +3,18 @@
 A minimal gettext replacement: a small C library which translates the user-visible strings of a program, from `.mo`
 files or from tables compiled into the program.
 
-**Status: just started. The repository has no code yet; this file describes what is planned.**
+**Status: translations from `.mo` files work. The tables which are compiled into the program are planned.**
 
 ## Goals
 
 - **Small**: a few C files with one public header, and no dependencies but the C library.
 - **Two sources of translations**, with the same lookup rules:
   - `.mo` files in the usual folders (`<localedir>/<language>/LC_MESSAGES/<name>.mo`), for programs which ship data files;
-  - a generated C file with the tables of all languages, for libraries which ship as a single binary.
+  - (planned) a generated C file with the tables of all languages, for libraries which ship as a single binary.
 - **Linked dynamically or statically.** Linked dynamically, a program and its plugins share one set of translations.
   Linked statically into a library, the symbols are hidden, so that several copies can live in one process.
-- **`.po` files stay the source.** The usual tools (`xgettext`, `msgmerge`, translation services) keep working for
-  extraction and translation. Building a program needs only the compiler which comes with tinytext, not gettext.
+- **`.po` files stay the source.** The usual tools (`xgettext`, `msgmerge`, translation services) keep working, and
+  `msgfmt` makes the `.mo` files. gettext is only a tool for developers and builds: programs don't link or ship it.
 - **English (the source string) is the fallback**, always: without a catalog, without a translation, before the
   initialization.
 - Contexts and plural forms are supported. All text is UTF-8.
@@ -22,28 +22,32 @@ files or from tables compiled into the program.
 ## Building
 
 The sources are in `src/`. There is no build system: add the files to the build of the program or library which uses
-tinytext, as a dynamic library or compiled in.
+tinytext:
+
+- as a dynamic library: define `TINYTEXT_BUILD` for the files of tinytext;
+- compiled in: define `TINYTEXT_STATIC` for the files of tinytext and for the code which uses them. The symbols are
+  hidden then.
 
 ## Not goals
 
 - Character set conversion, several text domains in one copy of the library, formatting of numbers and dates.
 - Extracting strings and editing or merging `.po` files.
 
-## Planned interface
-
-The names may change until the first version.
+## Use
 
 ```c
-int tinytext_init (const char *localedir, const char *name, const char *language); // .mo files
-int tinytext_init_table (const tinytext_table_t *table, const char *language);     // compiled in
-const char *tinytext_language (void); // the language which was really loaded, NULL if none
+#include "tinytext.h"
 
-const char *tinytext_get (const char *context, const char *msgid);
-const char *tinytext_get_plural (const char *context, const char *msgid, const char *plural, unsigned long n);
+// <localedir>/<language>/LC_MESSAGES/myprogram.mo; NULL: the language of the environment
+tinytext_init ("/usr/share/locale", "myprogram", NULL);
+
+puts (_("Hello"));
+printf (P_("%d file\n", "%d files\n", count), count);
+puts (C_("verb", "Open"));
 ```
 
-With `language` NULL the language comes from the environment. Initializing again switches the language; strings which were
-returned before stay valid.
+The functions and macros are described in [src/tinytext.h](src/tinytext.h). The keywords for `xgettext`:
+`--keyword=_ --keyword=N_ --keyword=C_:1c,2 --keyword=P_:1,2`.
 
 ## License
 
