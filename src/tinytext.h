@@ -11,7 +11,9 @@
 //   can live in one process. Define it for the sources of tinytext and for the code which uses them.
 // - otherwise it is a dynamic library. Define TINYTEXT_BUILD for the sources of tinytext only.
 #if defined(TINYTEXT_STATIC)
-#    if defined(_WIN32)
+// On Windows only a library which exports all its symbols (--export-all-symbols of MinGW) needs it. clang tells the linker
+// to leave out hidden symbols then; gcc doesn't know the attribute there.
+#    if defined(_WIN32) && !defined(__clang__)
 #        define TINYTEXT_API
 #    else
 #        define TINYTEXT_API __attribute__ ((visibility ("hidden")))

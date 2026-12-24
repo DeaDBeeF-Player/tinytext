@@ -9,7 +9,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#if defined(_WIN32)
+#if defined(_WIN32) && !defined(__clang__)
 #    define TINYTEXT_HIDDEN
 #else
 #    define TINYTEXT_HIDDEN __attribute__ ((visibility ("hidden")))
