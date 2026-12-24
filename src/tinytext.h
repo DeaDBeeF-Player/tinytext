@@ -45,7 +45,7 @@ extern "C" {
 //
 // language is a locale name ("de", "pt_BR", "sr@latin", also "zh-Hans-CN"), or a list of them separated by colons, the
 // preferred one first. NULL or "" takes it from the environment, like gettext: LANGUAGE, LC_ALL, LC_MESSAGES, LANG; and
-// on Windows, if none of them is set, from the settings of the user. "de_AT" also finds "de".
+// on Windows and macOS, if none of them is set, from the settings of the user. "de_AT" also finds "de".
 //
 // A text which a catalog lacks is taken from the next one, as in gettext: "pt_BR" and then "pt", then the next language
 // of the list. "en" ends the list, since the texts in the program are English.

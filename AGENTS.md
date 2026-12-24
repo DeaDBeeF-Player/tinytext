@@ -3,7 +3,8 @@
 tinytext is a small C library which replaces the runtime part of gettext. What it is meant to do, and what not, is in
 [README.md](README.md).
 
-- Plain C99, and no dependencies but the C library. It must build for Linux, macOS and Windows.
+- Plain C99, and no dependencies but the C library; on macOS also CoreFoundation, for the languages of the user. It must
+  build for Linux, macOS and Windows.
 - The sources are in `src/`. Don't add a build system: tinytext is built by the build system of the program which uses it,
   so the sources must compile without generated files or a configuration step.
 - Keep it small. A feature which is not in the goals of the README needs the maintainer's decision first.

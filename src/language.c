@@ -9,6 +9,8 @@
 #include <string.h>
 #if defined(_WIN32)
 #    include <windows.h>
+#elif defined(__APPLE__)
+#    include <CoreFoundation/CoreFoundation.h>
 #endif
 
 // "zh-Hans-CN" and the like (Windows, macOS) for the names which catalogs have
@@ -142,6 +144,24 @@ try_system_languages (tinytext_try_language_t try_language, void *user_data) {
         }
     }
 }
+#elif defined(__APPLE__)
+// The same for macOS, where programs which are not started from a terminal have no language in the environment
+static void
+try_system_languages (tinytext_try_language_t try_language, void *user_data) {
+    CFArrayRef names = CFLocaleCopyPreferredLanguages ();
+    if (!names) {
+        return;
+    }
+    int stop = 0;
+    int found = 0;
+    for (CFIndex i = 0; i < CFArrayGetCount (names) && !found && !stop; i++) {
+        char name[TINYTEXT_MAX_LANGUAGE];
+        if (CFStringGetCString (CFArrayGetValueAtIndex (names, i), name, sizeof (name), kCFStringEncodingUTF8)) {
+            found = try_name (name, try_language, user_data, &stop);
+        }
+    }
+    CFRelease (names);
+}
 #endif
 
 static const char *
@@ -175,7 +195,7 @@ tinytext_find_languages (const char *languages, tinytext_try_language_t try_lang
     else if (locale) {
         try_list (locale, try_language, user_data);
     }
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(__APPLE__)
     else {
         try_system_languages (try_language, user_data);
     }
