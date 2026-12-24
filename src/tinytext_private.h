@@ -36,7 +36,7 @@ tinytext_plural_form (const tinytext_plural_rule_t *rule, unsigned long n);
 // mo.c
 
 typedef struct {
-    char *data; // the whole file, and a 0
+    const char *data; // the whole file
     size_t size;
     int swap; // the file has the other byte order
     uint32_t count;
@@ -45,9 +45,13 @@ typedef struct {
     tinytext_plural_rule_t plural;
 } tinytext_mo_t;
 
-// Returns 0, or -1 if the file cannot be read or is damaged
+// Returns 0, or -1 if the file cannot be read or is damaged. mo->data is allocated with malloc.
 TINYTEXT_HIDDEN int
 tinytext_mo_load (tinytext_mo_t *mo, const char *path);
+
+// The same for the content of a file, which is not copied. Returns 0, or -1 if it is damaged.
+TINYTEXT_HIDDEN int
+tinytext_mo_open (tinytext_mo_t *mo, const void *data, size_t size);
 
 // The translation, or NULL. length has all plural forms with a 0 between them; the text ends with a 0.
 TINYTEXT_HIDDEN const char *

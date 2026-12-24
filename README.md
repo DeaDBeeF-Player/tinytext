@@ -5,14 +5,12 @@
 A minimal gettext replacement: a small C library which translates the user-visible strings of a program, from `.mo`
 files or from tables compiled into the program.
 
-**Status: translations from `.mo` files work. The tables which are compiled into the program are planned.**
-
 ## Goals
 
 - **Small**: a few C files with one public header, and no dependencies but the C library.
 - **Two sources of translations**, with the same lookup rules:
   - `.mo` files in the usual folders (`<localedir>/<language>/LC_MESSAGES/<name>.mo`), for programs which ship data files;
-  - (planned) a generated C file with the tables of all languages, for libraries which ship as a single binary.
+  - a generated C file with the catalogs of all languages, for libraries which ship as a single binary.
 - **Linked dynamically or statically.** Linked dynamically, a program and its plugins share one set of translations.
   Linked statically into a library, the symbols are hidden, so that several copies can live in one process.
 - **`.po` files stay the source.** The usual tools (`xgettext`, `msgmerge`, translation services) keep working, and
@@ -46,6 +44,18 @@ tinytext_init ("/usr/share/locale", "myprogram", NULL);
 puts (_("Hello"));
 printf (P_("%d file\n", "%d files\n", count), count);
 puts (C_("verb", "Open"));
+```
+
+With the translations compiled in, there are no files to ship. `tools/tinytext_table.py` (Python 3, and `msgfmt` from
+gettext) makes a C file from the `.po` files, which is built together with tinytext:
+
+```sh
+tools/tinytext_table.py --name my_translations -o my_translations.c po/*.po
+```
+
+```c
+extern const tinytext_table_t my_translations[];
+tinytext_init_table (my_translations, NULL);
 ```
 
 The functions and macros are described in [src/tinytext.h](src/tinytext.h). The keywords for `xgettext`:

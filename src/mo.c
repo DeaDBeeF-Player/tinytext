@@ -40,25 +40,27 @@ open_file (const char *path) {
 #endif
 }
 
-static int
-read_file (tinytext_mo_t *mo, const char *path) {
+static char *
+read_file (const char *path, size_t *size) {
     FILE *file = open_file (path);
     if (!file) {
-        return -1;
+        return NULL;
     }
-    long size = -1;
+    long length = -1;
     if (!fseek (file, 0, SEEK_END)) {
-        size = ftell (file);
+        length = ftell (file);
     }
-    if (size >= HEADER_SIZE && size <= MAX_FILE_SIZE && !fseek (file, 0, SEEK_SET)) {
-        mo->data = malloc ((size_t)size + 1);
-        if (mo->data && fread (mo->data, 1, (size_t)size, file) == (size_t)size) {
-            mo->data[size] = 0;
-            mo->size = (size_t)size;
+    char *data = NULL;
+    if (length > 0 && length <= MAX_FILE_SIZE && !fseek (file, 0, SEEK_SET)) {
+        data = malloc ((size_t)length);
+        if (data && fread (data, 1, (size_t)length, file) != (size_t)length) {
+            free (data);
+            data = NULL;
         }
     }
     fclose (file);
-    return mo->size ? 0 : -1;
+    *size = (size_t)length;
+    return data;
 }
 
 // Each entry of a table is the length and the offset of a string, which must end with a 0
@@ -78,11 +80,13 @@ check_table (const tinytext_mo_t *mo, uint32_t table) {
 }
 
 int
-tinytext_mo_load (tinytext_mo_t *mo, const char *path) {
+tinytext_mo_open (tinytext_mo_t *mo, const void *data, size_t size) {
     memset (mo, 0, sizeof (*mo));
-    if (read_file (mo, path)) {
-        goto error;
+    if (size < HEADER_SIZE) {
+        return -1;
     }
+    mo->data = data;
+    mo->size = size;
 
     uint32_t magic = read_u32 (mo, 0);
     if (magic != MAGIC && magic != MAGIC_SWAPPED) {
@@ -106,9 +110,23 @@ tinytext_mo_load (tinytext_mo_t *mo, const char *path) {
     return 0;
 
 error:
-    free (mo->data);
     memset (mo, 0, sizeof (*mo));
     return -1;
+}
+
+int
+tinytext_mo_load (tinytext_mo_t *mo, const char *path) {
+    memset (mo, 0, sizeof (*mo));
+    size_t size;
+    char *data = read_file (path, &size);
+    if (!data) {
+        return -1;
+    }
+    if (tinytext_mo_open (mo, data, size)) {
+        free (data);
+        return -1;
+    }
+    return 0;
 }
 
 // Like strcmp of "<context>\004<msgid>" with text

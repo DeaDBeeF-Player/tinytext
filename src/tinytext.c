@@ -15,7 +15,7 @@ typedef struct catalog_s {
     struct catalog_s *next;
     tinytext_mo_t mo;
     char language[TINYTEXT_MAX_LANGUAGE];
-    char path[];
+    char path[]; // empty for a compiled-in catalog
 } catalog_t;
 
 static catalog_t *_loaded;
@@ -70,12 +70,37 @@ load_catalog (const location_t *location, const char *language) {
     return catalog;
 }
 
-static int
-add_language (const char *language, void *user_data) {
-    if (_current_count == MAX_CATALOGS) {
-        return 0;
+static const catalog_t *
+open_catalog (const tinytext_table_t *table, const char *language) {
+    while (table->language && strcmp (table->language, language)) {
+        table++;
     }
-    const catalog_t *catalog = load_catalog (user_data, language);
+    if (!table->language || strlen (language) >= TINYTEXT_MAX_LANGUAGE) {
+        return NULL;
+    }
+
+    for (const catalog_t *loaded = _loaded; loaded; loaded = loaded->next) {
+        if (loaded->mo.data == table->data) {
+            return loaded;
+        }
+    }
+
+    catalog_t *catalog = calloc (1, sizeof (catalog_t) + 1);
+    if (!catalog) {
+        return NULL;
+    }
+    if (tinytext_mo_open (&catalog->mo, table->data, table->size)) {
+        free (catalog);
+        return NULL;
+    }
+    strcpy (catalog->language, language);
+    catalog->next = _loaded;
+    _loaded = catalog;
+    return catalog;
+}
+
+static int
+add_catalog (const catalog_t *catalog) {
     if (!catalog) {
         return 0;
     }
@@ -85,11 +110,28 @@ add_language (const char *language, void *user_data) {
     return 1;
 }
 
+static int
+add_language (const char *language, void *user_data) {
+    return _current_count < MAX_CATALOGS && add_catalog (load_catalog (user_data, language));
+}
+
+static int
+add_table_language (const char *language, void *user_data) {
+    return _current_count < MAX_CATALOGS && add_catalog (open_catalog (*(const tinytext_table_t **)user_data, language));
+}
+
 int
 tinytext_init (const char *localedir, const char *name, const char *language) {
     location_t location = { localedir, name };
     _current_count = 0;
     tinytext_find_languages (language, add_language, &location);
+    return _current_count ? 0 : -1;
+}
+
+int
+tinytext_init_table (const tinytext_table_t *table, const char *language) {
+    _current_count = 0;
+    tinytext_find_languages (language, add_table_language, &table);
     return _current_count ? 0 : -1;
 }
 

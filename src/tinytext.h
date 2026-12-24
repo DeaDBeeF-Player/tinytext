@@ -33,6 +33,8 @@
 #    define TINYTEXT_FORMAT_ARG(x)
 #endif
 
+#include <stddef.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -52,6 +54,18 @@ extern "C" {
 // the language; the texts which were returned before stay valid.
 TINYTEXT_API int
 tinytext_init (const char *localedir, const char *name, const char *language);
+
+// The catalogs of all languages, compiled into the program: tools/tinytext_table.py makes a C file with such an array.
+// The last entry has the language NULL.
+typedef struct {
+    const char *language;
+    const void *data; // the content of the .mo file
+    size_t size;
+} tinytext_table_t;
+
+// Like tinytext_init, with compiled-in catalogs in place of the .mo files. The table must stay valid.
+TINYTEXT_API int
+tinytext_init_table (const tinytext_table_t *table, const char *language);
 
 // The name of the loaded catalog (the preferred one), for example "de", or NULL if there is none
 TINYTEXT_API const char *
